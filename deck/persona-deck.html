@@ -102,6 +102,10 @@ body.nosay #say { visibility: hidden; }
 #notes.points { font-weight: 600; }
 /* The points with the next ones beside them, smaller and dimmer. */
 #notes.ahead { display: flex; gap: 3vw; }
+/* The script and the points side by side, in a taller panel. */
+#notes.both { display: flex; gap: 3vw; height: 55vh; padding: 2vh 3vw 2vh; }
+#notes.both .script { flex: 1.5; min-width: 0; font-size: .8em; }
+#notes.both .now { flex: 1; min-width: 0; font-weight: 600; border-left: 2px solid rgba(255, 255, 255, .2); padding-left: 2vw; }
 #notes.ahead .now { flex: 1.7; min-width: 0; }
 #notes.ahead .next { flex: 1; min-width: 0; font-size: .68em; color: var(--dim); border-left: 2px solid rgba(255, 255, 255, .2); padding-left: 2vw; }
 #notes .next small { display: block; font: 600 .6em var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #ffd23f; margin-bottom: .5em; }
@@ -414,7 +418,8 @@ body.nosay #say { visibility: hidden; }
   function notes() {
     const el = $('notes');
     if (el.hidden) return;
-    const slide = slides[cur.i], book = (panel === 'notes' ? Deck.notes : Deck.points) || {};
+    const slide = slides[cur.i], books = { notes: Deck.notes || {}, points: Deck.points || {} };
+    let book = panel === 'notes' ? books.notes : books.points;
     const at = (i, step) => {
       const list = book[slides[i].id] || [];
       let n = Math.min(step, list.length - 1);
@@ -431,8 +436,15 @@ body.nosay #say { visibility: hidden; }
       if (!next && cur.i < slides.length - 1) next = at(cur.i + 1, 0);
       body = `<div class="now">${body}</div><div class="next"><small>next</small>${next}</div>`;
     }
-    el.classList.toggle('points', panel !== 'notes');
+    // B, for tuning the points against the script: the script on the left and the points on the
+    // right, in a taller panel under a smaller slide.
+    if (panel === 'both') {
+      book = books.notes;
+      body = `<div class="script">${at(cur.i, cur.step)}</div><div class="now">${body}</div>`;
+    }
+    el.classList.toggle('points', /^points/.test(panel));
     el.classList.toggle('ahead', panel === 'points+');
+    el.classList.toggle('both', panel === 'both');
     if (el.dataset.body !== body) { el.dataset.body = body; el.innerHTML = body; el.scrollTop = 0; }
     sizeNotes();
   }
@@ -622,7 +634,7 @@ body.nosay #say { visibility: hidden; }
     return i < 0 ? [0, 0] : [i, +(m[2] || 0)];
   }
   function fit() {
-    const room = $('notes').hidden ? innerHeight : innerHeight * 0.62;
+    const room = $('notes').hidden ? innerHeight : innerHeight * (panel === 'both' ? 0.45 : 0.62);
     const k = Math.min(innerWidth / W, room / H);
     $('frame').style.top = room / 2 + 'px';
     $('frame').style.transform = `translate(-50%,-50%) scale(${k})`;
@@ -677,6 +689,7 @@ body.nosay #say { visibility: hidden; }
       else if (k === 'i') toggleNotes('notes');
       else if (k === 'o') toggleNotes('points');
       else if (k === 'n') toggleNotes('next');
+      else if (k === 'b') toggleNotes('both');
       else if (k === 'c' || k === 'Escape') overview($('over').hidden);
       else if (k === 'f') (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
       else return;
@@ -688,7 +701,7 @@ body.nosay #say { visibility: hidden; }
     });
     if (!audience) try {
       const kept = sessionStorage.getItem('notes');
-      panel = /[?&]ahead\b/.test(location.search) ? 'points+' : /[?&]points\b/.test(location.search) ? 'points' : /[?&]notes\b/.test(location.search) ? 'notes' : /^points/.test(kept) ? kept : kept ? 'notes' : '';
+      panel = /[?&]both\b/.test(location.search) ? 'both' : /[?&]ahead\b/.test(location.search) ? 'points+' : /[?&]points\b/.test(location.search) ? 'points' : /[?&]notes\b/.test(location.search) ? 'notes' : /^points|^both/.test(kept) ? kept : kept ? 'notes' : '';
       if (panel) { $('notes').hidden = false; fit(); }
     } catch (e) { /* the panel starts hidden */ }
     const [i, s] = fromHash();
