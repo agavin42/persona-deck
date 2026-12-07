@@ -517,9 +517,9 @@ body.nosay #say { visibility: hidden; }
   }
 
   // ---------- the audience's windows
-  // M opens one on every other screen, filling it where the browser lets a page place windows
+  // M opens them on the other screens, filling each where the browser lets a page place windows
   // (Chrome, once allowed). Elsewhere it opens one small window to drag across; a click on it
-  // fills its screen. M again closes them. Every move the presenter's window makes goes to them
+  // fills its screen. Every move the presenter's window makes goes to them
   // as where the deck now is, and each takes the same move, animated when it is one step on.
   const tell = () => cast({ i: cur.i, step: cur.step, nosay: document.body.classList.contains('nosay') });
   let want = null;
@@ -541,20 +541,28 @@ body.nosay #say { visibility: hidden; }
     want = { i: m.i, step: m.step };
     if (on) next(); else jump(m.i, m.step);
   }
+  // M steps through where the audience's windows are: none, each other screen alone, all of them,
+  // and none again. With one other screen, or where the page cannot place windows, it is on and
+  // off. A browser may let one press open only one window; then the screens still owed theirs get
+  // them on the next press, before M steps on.
+  let placed = [], mode = 0, screens = 1;
+  const open = w => !!w && !w.closed;
+  const wanted = n => mode > screens || mode === n + 1;
+  const owed = () => placed.length ? placed.filter((w, n) => wanted(n) && !open(w)).length : 0;
   function badge() {
-    wins = wins.filter(w => !w.closed);
-    $('cast').hidden = !wins.length;
-    const owed = wins.length ? placed.filter(w => !w || w.closed).length : 0;
-    $('cast').textContent = !wins.length ? '' : owed ? `on ${wins.length} of ${wins.length + owed} screens · M opens the next`
-      : `on ${wins.length} audience ${wins.length > 1 ? 'windows' : 'window'} · M closes`;
+    wins = wins.filter(open);
+    if (mode && !wins.length && !owed()) mode = 0;
+    const el = $('cast'), short = owed();
+    el.hidden = !wins.length && !short;
+    el.textContent = short ? (wins.length ? `on ${wins.length} of ${wins.length + short} screens · M opens the next` : 'the browser stopped the window: press M again')
+      : screens < 2 || !mode ? `on ${wins.length} audience ${wins.length > 1 ? 'windows' : 'window'} · M closes`
+      : mode > screens ? `on all ${screens} other screens · M closes`
+      : `on screen ${mode} of ${screens} · M for the next`;
   }
-  // A browser may let one press open only one window. Then some screens are still owed theirs,
-  // and each further press opens the next, until none is owed and a press closes them all.
-  let placed = [];
   async function toggleAudience() {
-    wins = wins.filter(w => !w.closed);
-    const owed = placed.some(w => !w || w.closed);
-    if (wins.length && !owed) { for (const w of wins) w.close(); wins = []; placed = []; return badge(); }
+    wins = wins.filter(open);
+    // Windows taken back after a reload belong to no step: M closes them.
+    if (!mode && wins.length) { for (const w of wins) w.close(); wins = []; return badge(); }
     let spots = [null];
     if (window.getScreenDetails) {
       try {
@@ -562,13 +570,18 @@ body.nosay #say { visibility: hidden; }
         if (others.length) spots = others;
       } catch (e) { /* not allowed: one window to drag */ }
     }
+    if (spots.length !== screens) { for (const w of wins) w.close(); wins = []; placed = []; mode = 0; screens = spots.length; }
+    if (!owed()) mode = (mode + 1) % (screens > 1 ? screens + 2 : 2);
     const url = location.href.split(/[?#]/)[0] + '?audience' + location.hash;
-    placed = spots.map((s, n) => (placed[n] && !placed[n].closed) ? placed[n] : window.open(url, 'deck-audience-' + n, s
-      ? `popup,left=${s.availLeft},top=${s.availTop},width=${s.availWidth},height=${s.availHeight},fullscreen`
-      : 'popup,width=1280,height=720'));
+    placed = spots.map((s, n) => {
+      const w = placed[n];
+      if (!wanted(n)) { if (open(w)) w.close(); return null; }
+      return open(w) ? w : window.open(url, 'deck-audience-' + n, s
+        ? `popup,left=${s.availLeft},top=${s.availTop},width=${s.availWidth},height=${s.availHeight},fullscreen`
+        : 'popup,width=1280,height=720');
+    });
     for (const w of placed) if (w && !wins.includes(w)) wins.push(w);
     badge();
-    if (!wins.length) { $('cast').hidden = false; $('cast').textContent = 'the browser stopped the window: press M again'; }
   }
   addEventListener('message', e => {
     const m = e.data;
