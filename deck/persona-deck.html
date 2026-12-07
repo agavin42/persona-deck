@@ -2935,6 +2935,11 @@ body.nosay #say { visibility: hidden; }
               const bx = x - 52 - b * 17;
               if (bx > 302) S('rect', { x: bx - 6, y: y - 6, width: 12, height: 12, rx: 2, fill: COLOR.voice }, s.dots);
             }
+            // Audio goes up too: the microphone's blocks, from the client.
+            if (i === 2 && !down) for (let b = 0; b < 3; b++) {
+              const bx = x + 24 + b * 17;
+              if (bx < 1298) S('rect', { x: bx - 6, y: y - 6, width: 12, height: 12, rx: 2, fill: COLOR.voice }, s.dots);
+            }
           }
         });
       };
