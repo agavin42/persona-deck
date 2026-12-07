@@ -2919,7 +2919,10 @@ body.nosay #say { visibility: hidden; }
         }
         return lg;
       });
-      s.dots = S('g', {}, g);
+      // The traffic is clipped to the inside of the lanes, so nothing shows past a lane's edge.
+      const clipId = S('clipPath', { id: 'route-lanes' }, c.defs);
+      ROUTES.forEach((r, i) => S('rect', { x: 304, y: 172 + i * 128, width: 992, height: 104, rx: 12 }, clipId));
+      s.dots = S('g', { 'clip-path': 'url(#route-lanes)' }, g);
       let t = Deck.still ? 1.3 : 0;
       const paint = () => {
         s.dots.textContent = '';
@@ -2929,7 +2932,7 @@ body.nosay #say { visibility: hidden; }
           for (let k = 0; k < n * 2; k++) {
             const down = k % 2 === 0;
             // The clusters lane has two rows, down above up, so its traffic does not cross on one line.
-            const y = i === 2 ? y0 + (down ? -9 : 3) : y0;
+            const y = i === 2 ? y0 + (down ? -11 : 1) : y0 - 2;
             const u = ((t * speed + k * (1000 / (n * 2))) % 1000 + 1000) % 1000;
             const x = down ? 300 + u : 1300 - u;
             const long = i === 2 && down;
