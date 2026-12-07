@@ -1348,7 +1348,15 @@ body.nosay #say { visibility: hidden; }
     },
     steps: [
       { say: 'The line, the wave, dusk over four seconds, a goodbye after the wave, and the fade.',
-        async run(c) { await c.s.stage.playTo(7.7); } },
+        async run(c) {
+          // The clip plays beside the lanes, without sound. Its fade comes about a second sooner
+          // than the lanes draw it, so it runs a little slow to end with them.
+          const s = c.s, el = s.video.el;
+          if (!c.fast) { s.frame(10.5); el.muted = true; el.playbackRate = 0.85; el.play().catch(() => {}); }
+          await s.stage.playTo(7.7);
+          el.playbackRate = 1; el.muted = false;
+          s.frame(MOMENT[4]);
+        } },
       { say: '<b>Five things on four channels:</b> two lines of voice, a gesture, a property of the scene, and an instant.',
         async run(c) { for (const n of c.s.notes) { await c.show(n, 300); await c.wait(250); } } },
       { say: 'In the brain code the beat is <b>five commands in a behaviour</b>, a Python script.',
