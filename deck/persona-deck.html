@@ -544,11 +544,17 @@ body.nosay #say { visibility: hidden; }
   function badge() {
     wins = wins.filter(w => !w.closed);
     $('cast').hidden = !wins.length;
-    $('cast').textContent = wins.length ? `on ${wins.length} audience ${wins.length > 1 ? 'windows' : 'window'} · M closes` : '';
+    const owed = wins.length ? placed.filter(w => !w || w.closed).length : 0;
+    $('cast').textContent = !wins.length ? '' : owed ? `on ${wins.length} of ${wins.length + owed} screens · M opens the next`
+      : `on ${wins.length} audience ${wins.length > 1 ? 'windows' : 'window'} · M closes`;
   }
+  // A browser may let one press open only one window. Then some screens are still owed theirs,
+  // and each further press opens the next, until none is owed and a press closes them all.
+  let placed = [];
   async function toggleAudience() {
     wins = wins.filter(w => !w.closed);
-    if (wins.length) { for (const w of wins) w.close(); wins = []; return badge(); }
+    const owed = placed.some(w => !w || w.closed);
+    if (wins.length && !owed) { for (const w of wins) w.close(); wins = []; placed = []; return badge(); }
     let spots = [null];
     if (window.getScreenDetails) {
       try {
@@ -557,9 +563,10 @@ body.nosay #say { visibility: hidden; }
       } catch (e) { /* not allowed: one window to drag */ }
     }
     const url = location.href.split(/[?#]/)[0] + '?audience' + location.hash;
-    wins = spots.map((s, n) => window.open(url, 'deck-audience-' + n, s
+    placed = spots.map((s, n) => (placed[n] && !placed[n].closed) ? placed[n] : window.open(url, 'deck-audience-' + n, s
       ? `popup,left=${s.availLeft},top=${s.availTop},width=${s.availWidth},height=${s.availHeight},fullscreen`
-      : 'popup,width=1280,height=720')).filter(Boolean);
+      : 'popup,width=1280,height=720'));
+    for (const w of placed) if (w && !wins.includes(w)) wins.push(w);
     badge();
     if (!wins.length) { $('cast').hidden = false; $('cast').textContent = 'the browser stopped the window: press M again'; }
   }
