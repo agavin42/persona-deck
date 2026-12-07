@@ -450,11 +450,10 @@ body.nosay #say { visibility: hidden; }
   function toggleNotes(which) {
     if (audience) return;
     const el = $('notes');
-    // N adds the next points beside the points, bringing the points up if they are not, and N
-    // again takes the next ones away. O puts the points away with or without them.
-    if (which === 'next') panel = panel === 'points+' ? 'points' : 'points+';
-    else if (which === 'points') panel = /^points/.test(panel) ? '' : 'points';
-    else panel = panel === which ? '' : which;
+    // N is the points with the next ones beside them. Like I and O, it shows its own, in place
+    // of whichever is up, and puts its own away.
+    if (which === 'next') which = 'points+';
+    panel = panel === which ? '' : which;
     el.hidden = !panel;
     try { sessionStorage.setItem('notes', panel); } catch (e) { /* nowhere to keep it */ }
     fit();
