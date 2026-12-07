@@ -2908,12 +2908,14 @@ body.nosay #say { visibility: hidden; }
       s.lanes = ROUTES.map(([name, col, what, tag], i) => {
         const y = 170 + i * 128, lg = S('g', {}, g);
         S('rect', { x: 300, y, width: 1000, height: 108, rx: 14, fill: tint(COLOR[col], 0.12), stroke: tint(COLOR[col], 0.6), 'stroke-width': 2 }, lg);
-        text(lg, 324, y + 34, name, { size: 32, weight: 750, fill: COLOR[col] });
-        text(lg, 324, y + 76, what, { size: 22, fill: COLOR.ink });
+        // The clusters lane carries two rows of traffic, so its words sit a little higher.
+        const up = name === 'clusters' ? 8 : 0;
+        text(lg, 324, y + 34 - up / 2, name, { size: 32, weight: 750, fill: COLOR[col] });
+        text(lg, 324, y + 76 - up, what, { size: 22, fill: COLOR.ink });
         pill(lg, 1190, y + 34, tag, COLOR[col], { size: 18, w: 180 });
         if (name === 'clusters') {
-          S('rect', { x: 880, y: y + 69, width: 14, height: 14, rx: 2, fill: COLOR.voice }, lg);
-          text(lg, 904, y + 77, 'audio blocks, labeled by cluster', { size: 19, fill: COLOR.voice, weight: 600 });
+          S('rect', { x: 880, y: y + 61, width: 14, height: 14, rx: 2, fill: COLOR.voice }, lg);
+          text(lg, 904, y + 69, 'audio blocks, labeled by cluster', { size: 19, fill: COLOR.voice, weight: 600 });
         }
         return lg;
       });
@@ -2923,9 +2925,11 @@ body.nosay #say { visibility: hidden; }
         s.dots.textContent = '';
         ROUTES.forEach(([, col, , , n, speed], i) => {
           if (!s.vis[i]) return;
-          const y = 170 + i * 128 + 98;
+          const y0 = 170 + i * 128 + 98;
           for (let k = 0; k < n * 2; k++) {
             const down = k % 2 === 0;
+            // The clusters lane has two rows, down above up, so its traffic does not cross on one line.
+            const y = i === 2 ? y0 + (down ? -9 : 3) : y0;
             const u = ((t * speed + k * (1000 / (n * 2))) % 1000 + 1000) % 1000;
             const x = down ? 300 + u : 1300 - u;
             const long = i === 2 && down;
@@ -2933,12 +2937,12 @@ body.nosay #say { visibility: hidden; }
             // Audio blocks follow their cluster's description down, on a channel of their own.
             if (long) for (let b = 0; b < 5; b++) {
               const bx = x - 52 - b * 17;
-              if (bx > 302) S('rect', { x: bx - 6, y: y - 6, width: 12, height: 12, rx: 2, fill: COLOR.voice }, s.dots);
+              if (bx > 302) S('rect', { x: bx - 5, y: y - 5, width: 10, height: 10, rx: 2, fill: COLOR.voice }, s.dots);
             }
             // Audio goes up too: the microphone's blocks, from the client.
             if (i === 2 && !down) for (let b = 0; b < 3; b++) {
               const bx = x + 24 + b * 17;
-              if (bx < 1298) S('rect', { x: bx - 6, y: y - 6, width: 12, height: 12, rx: 2, fill: COLOR.voice }, s.dots);
+              if (bx < 1298) S('rect', { x: bx - 5, y: y - 5, width: 10, height: 10, rx: 2, fill: COLOR.voice }, s.dots);
             }
           }
         });
