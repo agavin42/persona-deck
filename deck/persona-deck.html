@@ -94,7 +94,7 @@ body.nosay #say { visibility: hidden; }
 
 /* Speaker notes under the stage, toggled with i. The stage shrinks to the top of the window. */
 #notes { position: fixed; left: 0; right: 0; bottom: 0; height: 38vh; box-sizing: border-box; overflow-y: auto; background: #0b0b1c; border-top: 3px solid #ffd23f; padding: 2vh 5vw 3vh; font-size: 3.5vh; line-height: 1.4; color: var(--ink); }
-#notes[hidden] { display: none; }
+#notes[hidden] { display: none !important; }
 #notes p { margin: 0 0 .6em; }
 #notes .dim { color: var(--dim); }
 #notes ul { margin: 0; padding-left: 1.2em; }
