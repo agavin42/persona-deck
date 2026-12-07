@@ -450,8 +450,10 @@ body.nosay #say { visibility: hidden; }
   function toggleNotes(which) {
     if (audience) return;
     const el = $('notes');
-    // O steps on: the points, the points with the next ones beside them, and nothing.
-    if (which === 'points') panel = panel === 'points' ? 'points+' : panel === 'points+' ? '' : 'points';
+    // N adds the next points beside the points, bringing the points up if they are not, and N
+    // again takes the next ones away. O puts the points away with or without them.
+    if (which === 'next') panel = panel === 'points+' ? 'points' : 'points+';
+    else if (which === 'points') panel = /^points/.test(panel) ? '' : 'points';
     else panel = panel === which ? '' : which;
     el.hidden = !panel;
     try { sessionStorage.setItem('notes', panel); } catch (e) { /* nowhere to keep it */ }
@@ -675,6 +677,7 @@ body.nosay #say { visibility: hidden; }
       else if (k === 'm' && !audience) toggleAudience();
       else if (k === 'i') toggleNotes('notes');
       else if (k === 'o') toggleNotes('points');
+      else if (k === 'n') toggleNotes('next');
       else if (k === 'c' || k === 'Escape') overview($('over').hidden);
       else if (k === 'f') (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
       else return;
