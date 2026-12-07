@@ -1301,6 +1301,27 @@ body.nosay #say { visibility: hidden; }
   // Where in the clip each command of the beat can be seen: the line, the wave, dusk, the scene at
   // dusk for the goodbye, which the clip does not have, and the fade.
   const MOMENT = [10.6, 11.2, 14.5, 15.5, 16.0];
+  // The clip in a small window, enlarged about her chair. frame(t) shows the clip's frame at a
+  // time, paused. play(c, run) plays it without sound while run() plays the lanes, a little slow,
+  // since its fade comes about a second sooner than the lanes draw it, and ends on the fade.
+  Deck.beatClip = (c, x, y, w, h) => {
+    box(c.svg, x, y, w, h, { color: COLOR.dim, dash: '6 6', label: 'recording', sub: 'this beat, played once', fill: 'rgba(0,0,0,.25)' });
+    const v = video(c, BEAT_CLIP, x, y, w, h), el = v.el;
+    v.wrap.classList.add('small', 'chair');
+    const frame = t => {
+      el.pause();
+      if (el.readyState >= 1) el.currentTime = t;
+      else el.addEventListener('loadedmetadata', () => { el.currentTime = t; }, { once: true });
+    };
+    const play = async (c2, run) => {
+      if (!c2.fast) { frame(10.5); el.muted = true; el.playbackRate = 0.85; el.play().catch(() => {}); }
+      await run();
+      el.playbackRate = 1; el.muted = false;
+      frame(MOMENT[4]);
+    };
+    frame(MOMENT[0]);
+    return { frame, play };
+  };
 
   const CODE = [
     ['voice', 'BotMessage("Looking forward to meeting you all soon.", voice=VoiceEmotion.warm, label="meet")'],
@@ -1329,19 +1350,9 @@ body.nosay #say { visibility: hidden; }
         CODE.map(([chan, src]) => `<span class="ln" style="border-color:${COLOR[chan]}">${src.replace(/</g, '&lt;')}</span>`).join(''));
       s.code.style.opacity = 0;
       s.lines = [...s.code.querySelectorAll('.ln')];
-      s.rec = box(c.svg, 40, 548, 350, 197, { color: COLOR.dim, dash: '6 6', label: 'recording', sub: 'this beat, played once', fill: 'rgba(0,0,0,.25)' });
-      s.video = video(c, BEAT_CLIP, 40, 548, 350, 197);
-      s.video.wrap.classList.add('small', 'chair');
-      // Shows the clip's frame at a time, paused. Before the file's length is known it waits for it.
-      s.frame = t => {
-        const el = s.video.el;
-        el.pause();
-        if (el.readyState >= 1) el.currentTime = t;
-        else el.addEventListener('loadedmetadata', () => { el.currentTime = t; }, { once: true });
-      };
-      s.frame(MOMENT[0]);
+      s.clip = Deck.beatClip(c, 40, 548, 350, 197);
       s.pick = i => {
-        if (i !== null) s.frame(MOMENT[i]);
+        if (i !== null) s.clip.frame(MOMENT[i]);
         s.lines.forEach((l, j) => l.classList.toggle('on', j === i));
         st.hi = i === null ? null : 70 + i;
         st.arrows = i === null ? [] : [70 + i];
@@ -1350,15 +1361,7 @@ body.nosay #say { visibility: hidden; }
     },
     steps: [
       { say: 'The line, the wave, dusk over four seconds, a goodbye after the wave, and the fade.',
-        async run(c) {
-          // The clip plays beside the lanes, without sound. Its fade comes about a second sooner
-          // than the lanes draw it, so it runs a little slow to end with them.
-          const s = c.s, el = s.video.el;
-          if (!c.fast) { s.frame(10.5); el.muted = true; el.playbackRate = 0.85; el.play().catch(() => {}); }
-          await s.stage.playTo(7.7);
-          el.playbackRate = 1; el.muted = false;
-          s.frame(MOMENT[4]);
-        } },
+        async run(c) { await c.s.clip.play(c, () => c.s.stage.playTo(7.7)); } },
       { say: '<b>Five things on four channels:</b> two lines of voice, a gesture, a property of the scene, and an instant.',
         async run(c) { for (const n of c.s.notes) { await c.show(n, 300); await c.wait(250); } } },
       { say: 'In the brain code the beat is <b>five commands in a behaviour</b>, a Python script.',
@@ -1612,6 +1615,7 @@ body.nosay #say { visibility: hidden; }
       const beat = Deck.BEAT.map(d => (d.seq === 70 ? { ...d, known: false, unready: true } : d));
       s.stage = new Deck.Stage(c, { ghost: false, numbers: true }).load(beat);
       const st = s.stage;
+      s.clip = Deck.beatClip(c, 40, 572, 350, 197);
       s.burst = text(g, st.sx + st.sw / 2, st.y + st.height + 26, 'planned in one burst', { size: 16, fill: COLOR.server, anchor: 'middle', weight: 600 });
       s.gTypes = S('g', {}, g);
       text(s.gTypes, 400, 566, 'THE SERVER WRITES FIVE CONDITION TYPES', { size: 15, weight: 700, fill: COLOR.dim, track: '.12em' });
@@ -1648,9 +1652,11 @@ body.nosay #say { visibility: hidden; }
           await c.hide(c.s.gTypes, 200);
           await st.msg('audio 70', 'down', { y: st.laneY('voice') + st.laneH / 2, color: COLOR.voice });
           st.by(70).unready = false; st.draw();
-          await st.playTo(1.1);
-          st.by(70).known = true;
-          await st.playTo(7.7);
+          await c.s.clip.play(c, async () => {
+            await st.playTo(1.1);
+            st.by(70).known = true;
+            await st.playTo(7.7);
+          });
         } },
       { say: 'Ready, admitted by its channel, and every condition true: <b>there is no round trip to the server</b>.',
         async run(c) { await c.show(c.s.gTests); } },
