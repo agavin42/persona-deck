@@ -358,8 +358,11 @@ body.nosay #say { visibility: hidden; }
     el.hidden = false;
     el.textContent += (e && e.stack ? e.stack : String(e)) + '\n';
   }
-  window.addEventListener('error', e => fail(e.error || e.message));
-  window.addEventListener('unhandledrejection', e => fail(e.reason));
+  // An error from a script the host put into the page, such as an editor's own, is not the deck's
+  // and is not shown: only an error with a frame in this file is.
+  const mine = e => !(e && e.stack) || e.stack.includes(location.pathname.split('/').pop() || location.host);
+  window.addEventListener('error', e => { if (mine(e.error)) fail(e.error || e.message); });
+  window.addEventListener('unhandledrejection', e => { if (mine(e.reason)) fail(e.reason); });
   const queue = fn => { chain = chain.then(fn).catch(fail); return chain; };
 
   function chrome() {
