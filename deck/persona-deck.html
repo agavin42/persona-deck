@@ -100,6 +100,11 @@ body.nosay #say { visibility: hidden; }
 #notes ul { margin: 0; padding-left: 1.2em; }
 #notes li { margin: 0 0 .35em; }
 #notes.points { font-weight: 600; }
+/* The points with the next ones beside them, smaller and dimmer. */
+#notes.ahead { display: flex; gap: 3vw; }
+#notes.ahead .now { flex: 1.7; min-width: 0; }
+#notes.ahead .next { flex: 1; min-width: 0; font-size: .68em; color: var(--dim); border-left: 2px solid rgba(255, 255, 255, .2); padding-left: 2vw; }
+#notes .next small { display: block; font: 600 .6em var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #ffd23f; margin-bottom: .5em; }
 
 </style>
 </head>
@@ -409,12 +414,25 @@ body.nosay #say { visibility: hidden; }
   function notes() {
     const el = $('notes');
     if (el.hidden) return;
-    const slide = slides[cur.i], list = ((panel === 'points' ? Deck.points : Deck.notes) || {})[slide.id] || [];
-    let n = Math.min(cur.step, list.length - 1);
-    while (n > 0 && !list[n]) n--;
+    const slide = slides[cur.i], book = (panel === 'notes' ? Deck.notes : Deck.points) || {};
+    const at = (i, step) => {
+      const list = book[slides[i].id] || [];
+      let n = Math.min(step, list.length - 1);
+      while (n > 0 && !list[n]) n--;
+      return list[n] || '';
+    };
     const st = cur.step > 0 ? slide.steps[cur.step - 1] : null;
-    const body = list[n] || `<p class="dim">${(st && st.say) || slide.say || ''}</p>`;
-    el.classList.toggle('points', panel === 'points');
+    let body = at(cur.i, cur.step) || `<p class="dim">${(st && st.say) || slide.say || ''}</p>`;
+    // With the points, the next ones may show smaller to the right: those of the first later
+    // press on this slide that changes them, or else those the next slide opens with.
+    if (panel === 'points+') {
+      let next = '';
+      for (let s = cur.step + 1; s <= slide.steps.length && !next; s++) if (at(cur.i, s) !== at(cur.i, cur.step)) next = at(cur.i, s);
+      if (!next && cur.i < slides.length - 1) next = at(cur.i + 1, 0);
+      body = `<div class="now">${body}</div><div class="next"><small>next</small>${next}</div>`;
+    }
+    el.classList.toggle('points', panel !== 'notes');
+    el.classList.toggle('ahead', panel === 'points+');
     if (el.dataset.body !== body) { el.dataset.body = body; el.innerHTML = body; el.scrollTop = 0; }
     sizeNotes();
   }
@@ -432,7 +450,9 @@ body.nosay #say { visibility: hidden; }
   function toggleNotes(which) {
     if (audience) return;
     const el = $('notes');
-    panel = panel === which ? '' : which;
+    // O steps on: the points, the points with the next ones beside them, and nothing.
+    if (which === 'points') panel = panel === 'points' ? 'points+' : panel === 'points+' ? '' : 'points';
+    else panel = panel === which ? '' : which;
     el.hidden = !panel;
     try { sessionStorage.setItem('notes', panel); } catch (e) { /* nowhere to keep it */ }
     fit();
@@ -666,7 +686,7 @@ body.nosay #say { visibility: hidden; }
     });
     if (!audience) try {
       const kept = sessionStorage.getItem('notes');
-      panel = /[?&]points\b/.test(location.search) ? 'points' : /[?&]notes\b/.test(location.search) ? 'notes' : kept === 'points' ? 'points' : kept ? 'notes' : '';
+      panel = /[?&]ahead\b/.test(location.search) ? 'points+' : /[?&]points\b/.test(location.search) ? 'points' : /[?&]notes\b/.test(location.search) ? 'notes' : /^points/.test(kept) ? kept : kept ? 'notes' : '';
       if (panel) { $('notes').hidden = false; fit(); }
     } catch (e) { /* the panel starts hidden */ }
     const [i, s] = fromHash();
