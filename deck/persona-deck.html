@@ -61,6 +61,8 @@ body.nosay #say { visibility: hidden; }
 .vid { background: #000; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 2px rgba(255, 255, 255, .22); cursor: pointer; }
 .vid.missing { display: none; }
 .vid.small .vid-play, .vid.small .vid-full, .vid.small .vid-time { display: none; }
+/* Clip 1 is a wide shot. In its small window it is enlarged about her chair; filling the screen shows it whole. */
+.vid.chair:not(.fill):not(:fullscreen) video { transform: scale(3.2); transform-origin: 50% 46%; }
 .vid.fill { left: 0 !important; top: 0 !important; width: 1600px !important; height: 900px !important; z-index: 4; border-radius: 0; }
 .vid:fullscreen { border-radius: 0; box-shadow: none; }
 .vid video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -1329,7 +1331,7 @@ body.nosay #say { visibility: hidden; }
       s.lines = [...s.code.querySelectorAll('.ln')];
       s.rec = box(c.svg, 40, 548, 350, 197, { color: COLOR.dim, dash: '6 6', label: 'recording', sub: 'this beat, played once', fill: 'rgba(0,0,0,.25)' });
       s.video = video(c, BEAT_CLIP, 40, 548, 350, 197);
-      s.video.wrap.classList.add('small');
+      s.video.wrap.classList.add('small', 'chair');
       // Shows the clip's frame at a time, paused. Before the file's length is known it waits for it.
       s.frame = t => {
         const el = s.video.el;
